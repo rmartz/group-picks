@@ -15,9 +15,9 @@ export default withSentryConfig(nextConfig, {
   // Upload wider set of client source files for better stack trace resolution
   widenClientFileUpload: true,
 
-  // Delete source maps from the build output after upload to prevent end-user exposure
+  // Delete client source maps from the build output (uploaded or not) to prevent end-user exposure
   sourcemaps: {
-    deleteSourcemapsAfterUpload: true,
+    delete: true,
   },
 
   // Strip debug logging statements from the production bundle

@@ -18,11 +18,11 @@ async function loadNextConfig() {
   return mockWithSentryConfig.mock.calls[0]?.[1] as Record<string, unknown>;
 }
 
-describe("Source maps: deleteSourcemapsAfterUpload is enabled", () => {
-  it("calls withSentryConfig with sourcemaps.deleteSourcemapsAfterUpload: true to prevent end-user exposure", async () => {
+describe("Source maps: client source map deletion is enabled", () => {
+  it("calls withSentryConfig with sourcemaps.delete: true to prevent end-user exposure", async () => {
     const options = await loadNextConfig();
     expect(options).toMatchObject({
-      sourcemaps: { deleteSourcemapsAfterUpload: true },
+      sourcemaps: { delete: true },
     });
   });
 });
