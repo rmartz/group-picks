@@ -25,7 +25,7 @@ A template repository for building Next.js applications with Firebase, deployed 
 ### Prerequisites
 
 - [Node.js](https://nodejs.org/) v26+
-- [pnpm](https://pnpm.io/) v10+
+- [pnpm](https://pnpm.io/) v12 (the exact version is pinned by `packageManager` in `package.json`)
 - A [Firebase project](https://console.firebase.google.com/) with Realtime Database enabled
 - A [Vercel account](https://vercel.com/) (for deployment)
 

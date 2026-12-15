@@ -5,7 +5,7 @@ Guidelines for contributing to projects built from this template.
 ## Prerequisites
 
 - [Node.js](https://nodejs.org/) v26+
-- [pnpm](https://pnpm.io/) v10+
+- [pnpm](https://pnpm.io/) v12 (the exact version is pinned by `packageManager` in `package.json`)
 
 ## Setup
 
