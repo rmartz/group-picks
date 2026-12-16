@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import SignInForm from "./SignInForm";
+import { SignInForm } from "./SignInForm";
 
 export default function SignInPage() {
   return (

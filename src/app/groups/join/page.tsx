@@ -11,13 +11,12 @@ interface JoinGroupPageProps {
   searchParams: Promise<{ token?: string }>;
 }
 
-function InviteErrorPage({
-  title,
-  description,
-}: {
+interface InviteErrorPageProps {
   title: string;
   description: string;
-}) {
+}
+
+function InviteErrorPage({ title, description }: InviteErrorPageProps) {
   return (
     <main className="mx-auto max-w-lg space-y-4 p-6">
       <h1 className="text-2xl font-semibold">{title}</h1>

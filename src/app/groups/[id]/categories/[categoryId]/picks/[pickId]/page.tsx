@@ -19,11 +19,11 @@ import { isGroupAdmin } from "@/server/utils/permissions";
 
 import { PickDetailView } from "./PickDetailView";
 
-export default async function PickDetailPage({
-  params,
-}: {
+interface PickDetailPageProps {
   params: Promise<{ id: string; categoryId: string; pickId: string }>;
-}) {
+}
+
+export default async function PickDetailPage({ params }: PickDetailPageProps) {
   const uid = await getVerifiedUid();
   if (!uid) redirect("/sign-in");
 

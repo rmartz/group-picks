@@ -1,11 +1,6 @@
 export const SIGN_UP_COPY = {
-  title: "Create an account",
   emailLabel: "Email",
   emailPlaceholder: "you@example.com",
-  passwordLabel: "Password",
-  submitButton: "Create account",
-  signInPrompt: "Already have an account?",
-  signInLink: "Sign in",
   errors: {
     "auth/email-already-in-use":
       "An account with this email already exists. Sign in instead.",
@@ -17,4 +12,9 @@ export const SIGN_UP_COPY = {
     "auth/weak-password": "Password must be at least 6 characters.",
     default: "Something went wrong. Please try again.",
   },
+  passwordLabel: "Password",
+  signInLink: "Sign in",
+  signInPrompt: "Already have an account?",
+  submitButton: "Create account",
+  title: "Create an account",
 } as const;

@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSession, signIn, signInWithApple } from "@/services/auth";
 
 import { SIGN_IN_COPY } from "./copy";
-import SignInForm from "./SignInForm";
+import { SignInForm } from "./SignInForm";
 
 const mockPush = vi.fn();
 let mockInviteToken: string | null = null;

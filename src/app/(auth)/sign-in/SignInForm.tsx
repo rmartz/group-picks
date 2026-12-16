@@ -17,7 +17,7 @@ import { SignInFormView } from "./SignInFormView";
 
 const INVITE_TOKEN_FORMAT = /^[A-Za-z0-9_-]+$/;
 
-export default function SignInForm() {
+export function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const appleEnabled = process.env["NEXT_PUBLIC_APPLE_SSO_ENABLED"] === "true";

@@ -14,3 +14,12 @@ export const RankingTier = {
 } as const;
 
 export type RankingTier = (typeof RankingTier)[keyof typeof RankingTier];
+
+/** The tiers in display order, best first. */
+export const TIER_ORDER = [
+  RankingTier.LoveIt,
+  RankingTier.Yes,
+  RankingTier.Maybe,
+  RankingTier.NotForMe,
+  RankingTier.Unranked,
+] as const;

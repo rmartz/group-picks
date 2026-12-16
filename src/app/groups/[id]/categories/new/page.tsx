@@ -5,11 +5,13 @@ import { getVerifiedUid } from "@/server/utils/auth";
 
 import { CreateCategoryForm } from "./CreateCategoryForm";
 
+interface CreateCategoryPageProps {
+  params: Promise<{ id: string }>;
+}
+
 export default async function CreateCategoryPage({
   params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+}: CreateCategoryPageProps) {
   const uid = await getVerifiedUid();
   if (!uid) redirect("/sign-in");
 

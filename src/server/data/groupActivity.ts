@@ -13,6 +13,9 @@ export async function getPicksForGroup(groupId: string): Promise<GroupPick[]> {
   // full — including its nested `picks` — so every pick is derived from this
   // single round-trip. Re-reading picks per category (the prior N+1) is
   // redundant: the picks are already present in this snapshot.
+  // Requires a Firebase Realtime Database index on "public/groupId" at the
+  // "categories" path. Add to database rules:
+  //   "categories": { ".indexOn": ["public/groupId"] }
   const db = getDatabase(getAdminApp());
   const snap = await db
     .ref("categories")

@@ -12,11 +12,13 @@ import { getVerifiedUid } from "@/server/utils/auth";
 
 import { GroupDetailClient } from "./GroupDetailClient";
 
+interface GroupDetailPageProps {
+  params: Promise<{ id: string }>;
+}
+
 export default async function GroupDetailPage({
   params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+}: GroupDetailPageProps) {
   const uid = await getVerifiedUid();
   if (!uid) redirect("/sign-in");
 

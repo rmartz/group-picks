@@ -17,11 +17,13 @@ import { CategoryDetailView } from "./CategoryDetailView";
 import { CATEGORY_DETAIL_COPY } from "./copy";
 import { SnapPickSection } from "./SnapPickSection";
 
+interface CategoryDetailPageProps {
+  params: Promise<{ id: string; categoryId: string }>;
+}
+
 export default async function CategoryDetailPage({
   params,
-}: {
-  params: Promise<{ id: string; categoryId: string }>;
-}) {
+}: CategoryDetailPageProps) {
   const uid = await getVerifiedUid();
   if (!uid) redirect("/sign-in");
 

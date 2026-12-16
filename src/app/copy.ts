@@ -1,4 +1,4 @@
 export const HOME_PAGE_COPY = {
-  title: "Group Picks",
   myGroupsButton: "My Groups",
+  title: "Group Picks",
 } as const;

@@ -126,8 +126,10 @@ export async function deleteGroup(
   // whole lifetime (createGroupInvite only flips `active` on regeneration), so
   // querying by groupId captures the current token plus every historical
   // regeneration, leaving no orphaned invites/ nodes behind.
-  // Requires a Firebase Realtime Database index on "groupId" at the
-  // "invites" path. Add to database rules:
+  // Requires Firebase Realtime Database indexes on "public/groupId" at the
+  // "categories" path and on "groupId" at the "invites" path. Add to database
+  // rules:
+  //   "categories": { ".indexOn": ["public/groupId"] }
   //   "invites": { ".indexOn": ["groupId"] }
   const [categorySnap, inviteSnap] = await Promise.all([
     db.ref("categories").orderByChild("public/groupId").equalTo(groupId).get(),
