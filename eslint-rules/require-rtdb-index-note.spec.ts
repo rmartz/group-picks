@@ -58,6 +58,26 @@ async function outer() {
     `${db}
 // "votes": { ".indexOn": ["votedBy"] }
 export const api = { list: () => db.ref("votes").orderByChild("votedBy").get() };`,
+    // A note in the middle of a chain, just above the call.
+    `${db}
+const q = db
+  .ref("picks")
+  // "picks": { ".indexOn": ["closedAt"] }
+  .orderByChild("closedAt");`,
+    // A note above a wrapped function.
+    `${db}
+declare function cache<T>(fn: T): T;
+// "picks": { ".indexOn": ["closedAt"] }
+export const f = cache(async () => db.ref("picks").orderByChild("closedAt").get());`,
+    // A note that wraps across lines.
+    `${db}
+// "picks": { ".indexOn": [
+//   "closedAt" ] }
+const q = db.ref("picks").orderByChild("closedAt");`,
+    // An aliased modular import.
+    `import { orderByChild as byChild } from "firebase/database";
+// "picks": { ".indexOn": ["closedAt"] }
+const c = byChild("closedAt");`,
     // Other ordering calls and property names are not queries by child.
     `${db} const q = db.ref("picks").orderByKey();`,
     "const mock = { orderByChild: () => undefined };",
@@ -103,6 +123,22 @@ class Store {
         { messageId: "missing", line: 4 },
         { messageId: "missing", line: 5 },
       ],
+    },
+    {
+      // A note on one class field does not cover another.
+      code: `${db}
+class Store {
+  // "a": { ".indexOn": ["k"] }
+  a = 1;
+  b = db.ref("b").orderByChild("k");
+}`,
+      errors: [{ messageId: "missing", line: 5 }],
+    },
+    {
+      // An aliased modular import is checked too.
+      code: `import { orderByChild as byChild } from "firebase/database";
+const c = byChild("closedAt");`,
+      errors: [{ messageId: "missing" }],
     },
     {
       // The modular client SDK's bare call is checked too.

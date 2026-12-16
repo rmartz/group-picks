@@ -3,16 +3,30 @@ import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
 import { createRule } from "./create-rule.ts";
 
-// Nodes that wrap a function without adding a statement of their own, so a
-// comment directly above them documents the function: `export`, `const f = …`,
-// an object of functions, a class method.
-const FUNCTION_WRAPPERS = new Set<string>([
+// What a note is scoped to: a function, or a class or object member.
+const SCOPES = new Set<string>([
+  AST_NODE_TYPES.ArrowFunctionExpression,
+  AST_NODE_TYPES.FunctionDeclaration,
+  AST_NODE_TYPES.FunctionExpression,
+  AST_NODE_TYPES.Property,
+  AST_NODE_TYPES.PropertyDefinition,
+  AST_NODE_TYPES.StaticBlock,
+]);
+
+// Nodes that wrap a scope without adding a statement of their own, so a
+// comment directly above them documents it: `export`, `const f = …`,
+// `cache(async () => …)`, an object or array of functions, a class method.
+const WRAPPERS = new Set<string>([
+  AST_NODE_TYPES.ArrayExpression,
+  AST_NODE_TYPES.CallExpression,
   AST_NODE_TYPES.ExportDefaultDeclaration,
   AST_NODE_TYPES.ExportNamedDeclaration,
   AST_NODE_TYPES.MethodDefinition,
   AST_NODE_TYPES.ObjectExpression,
   AST_NODE_TYPES.Property,
   AST_NODE_TYPES.PropertyDefinition,
+  AST_NODE_TYPES.TSAsExpression,
+  AST_NODE_TYPES.TSSatisfiesExpression,
   AST_NODE_TYPES.VariableDeclaration,
   AST_NODE_TYPES.VariableDeclarator,
 ]);
@@ -49,9 +63,9 @@ function isOrderByChild(
  * no committed database rules file (#433), so each index is recorded as a
  * comment beside the query that needs it and added to the rules by hand. The
  * rule requires that comment: one naming `.indexOn` and the queried key, above
- * the call, either inside the outermost function that holds the call or
- * directly above that function. It checks that the note exists, not that the
- * index does.
+ * the call, either inside the outermost function (or class/object member)
+ * that holds the call or directly above it. It checks that the note exists
+ * and names the key, not that the index or its path is right.
  */
 export const requireRtdbIndexNote = createRule({
   name: "require-rtdb-index-note",
@@ -78,27 +92,42 @@ export const requireRtdbIndexNote = createRule({
             ? arg.value
             : undefined;
         const ancestors = sourceCode.getAncestors(node);
-        const fn = ancestors.find(
-          (ancestor) =>
-            ancestor.type === AST_NODE_TYPES.ArrowFunctionExpression ||
-            ancestor.type === AST_NODE_TYPES.FunctionDeclaration ||
-            ancestor.type === AST_NODE_TYPES.FunctionExpression,
-        );
-        // Outside any function, the scope is the top-level statement.
-        const scope = fn ?? ancestors[1] ?? node;
-        // A note directly above the function, or above anything wrapping it.
+        // The outermost function or class/object member holding the query;
+        // outside any, the top-level statement.
+        const scope =
+          ancestors.find((ancestor) => SCOPES.has(ancestor.type)) ??
+          ancestors[1] ??
+          node;
+        // A note inside that scope, or directly above it or anything wrapping it.
         const comments = [...sourceCode.getCommentsInside(scope)];
         let owner: TSESTree.Node = scope;
         for (;;) {
           comments.push(...sourceCode.getCommentsBefore(owner));
-          if (!FUNCTION_WRAPPERS.has(owner.parent?.type ?? "")) break;
+          if (!WRAPPERS.has(owner.parent?.type ?? "")) break;
           owner = owner.parent ?? owner;
         }
-        const noted = comments.some(
-          (comment) =>
-            comment.range[1] <= node.range[0] &&
-            comment.value.includes(".indexOn") &&
-            (key === undefined || comment.value.includes(`"${key}"`)),
+        // In a chain, the note may sit just above `.orderByChild(…)`.
+        const queryStart =
+          node.callee.type === AST_NODE_TYPES.MemberExpression
+            ? node.callee.property.range[0]
+            : node.range[0];
+        // Join consecutive `//` lines, so a note may wrap.
+        const notes: string[] = [];
+        let previousLine = -1;
+        for (const comment of comments
+          .filter((c) => c.range[1] <= queryStart)
+          .sort((a, b) => a.range[0] - b.range[0])) {
+          const continued =
+            comment.loc.start.line === previousLine + 1
+              ? notes.pop()
+              : undefined;
+          notes.push((continued ?? "") + comment.value);
+          previousLine = comment.loc.end.line;
+        }
+        const noted = notes.some(
+          (note) =>
+            note.includes(".indexOn") &&
+            (key === undefined || note.includes(`"${key}"`)),
         );
         if (!noted)
           context.report({
