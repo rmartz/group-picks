@@ -52,35 +52,56 @@ Public (non-secret) environment config lives in `deployment/{env}.yml` and is va
 
 - **Pin every third-party GitHub Action to a full 40-char commit SHA with a trailing version comment** (e.g. `actions/checkout@9c091bb… # v7.0.0`, not `@v7`). A tag can be repointed at attacker code (supply-chain attack); a SHA is immutable. The comment is **required**, not decorative: Dependabot reads the version from it to keep the SHA updated, so a bare SHA with no comment would freeze the action forever. It must be a **full `major.minor.patch`** (`# v7.0.0`) — partials like `# v6` or `# v7.0` are rejected, since Dependabot's handling of non-full-semver comments is inconsistent. The CI check enforces **both** the SHA and the full-semver comment: it is the `action-pins` check from `@rmartz/repo-hygiene`, run on every PR by `.github/workflows/repo-hygiene.yml` and held at `severity: error` in `.repo-hygiene.yml`. It is the sole enforcement point — there is no local pre-check to run, and the retired home-grown pair (`.github/workflows/action-pins.yml` and `pnpm pins:actions` → `scripts/check-action-pins.mjs`, both removed when the hygiene suite was adopted in #485) should not be reintroduced. The full-semver `package.json` pin check is the npm-side parallel and is still home-grown — `package-pins.yml` → `pnpm pins:check`. Local `./…` composite actions need no pin; a `docker://` image must be pinned by `@sha256:` digest.
 
+## Preventing Recurrence
+
+Every review finding is two jobs: fix this instance, then stop the next one. That holds whether the finding came from a person, Copilot, the `/review` skill or a CI failure. Once the fix is in, take the **first rung below that can reliably catch the mistake**, without false alarms. Move down a rung only when the one above can't.
+
+1. **Design it out.** Change a type, an API or the control flow so the mistake can't be written: a string union instead of a loose `string`, a required field, or one function that owns the operation.
+2. **Turn on an existing check.** A core ESLint or typescript-eslint rule, a rule from a plugin already installed, or a `no-restricted-syntax` / `no-restricted-imports` / `no-restricted-exports` entry in `eslint-rules/conventions.ts`, with a message that names the right move.
+3. **Write a custom ESLint rule** in `eslint-rules/` ([how](eslint-rules/AGENTS.md)). This is the favored rung whenever a rule could tell the wrong form from the right one from the syntax tree, the types or the file path, and no existing rule does. A rule plus its `RuleTester` spec costs about what the prose would, and it then runs in the editor, in pre-commit and in CI for free.
+4. **Add another automated check** for what ESLint can't see: a test that pins the behavior, a `scripts/` check run in CI, or a `repo-hygiene` check.
+5. **Write it down**, here or in a comment at the trap. Use this last rung only for judgment no check can make, such as naming quality, when to split a component or test design.
+
+A one-off slip that no rule could reliably catch needs only the fix; say so in the triage. When a rule or check lands:
+
+- **It lands as an error, with every existing violation fixed in the same PR.** If that backlog is too large for the PR at hand, open an issue with the rule ready to enable rather than falling back to prose.
+- **Scope exceptions in config** (`files` / `ignores` in `eslint-rules/conventions.ts`), not with blanket disables. A single justified exception is `// eslint-disable-next-line <rule> -- <reason>`.
+- **Point the prose at the rule** and cut the detail the rule fully covers, keeping only the why and what the rule can't check: two statements of one convention drift, and the prose goes stale first.
+- **Record the rung in the triage of the finding**: the rule or check that now prevents it, or why none fits.
+
+[rmartz/personal-budget#766](https://github.com/rmartz/personal-budget/pull/766) is a worked example of the plugin and its rules.
+
 ## TypeScript
 
 - Strict mode throughout. No `any` types. No `@ts-ignore`.
 - Do not use `null` unless required for API compatibility or when explicitly distinguishing `null` from `undefined`. Prefer `undefined` for absent/optional values throughout the codebase.
-- Prefer explicit `interface` names scoped to their component (e.g., `interface UserProfileCardProps` not `interface Props`).
+- Prefer explicit `interface` names scoped to their component (e.g., `interface UserProfileCardProps` not `interface Props`). For component props, `local/component-props-interface` blocks an inline object type and a bare `Props`.
 - Use `async/await`, not `.then()` chains (enforced by ESLint `no-restricted-syntax`).
 
 ## File Organization
 
 - **Source files**: Keep under ~200 lines (split at ~240). Large files should be split by logical concern. The hard cap is enforced by ESLint's `max-lines` rule at **400 lines** (`pnpm lint` fails any linted `.ts`/`.tsx` over it); ~200/~240 remain guidance targets, not the enforced limit.
-- **Test files**: Keep under ~300 lines (split at ~360). Use `.spec.ts` / `.spec.tsx` extension (not `.test.ts`). When splitting, organize into a `{module}-tests/` directory with domain-specific files. The ESLint `max-lines` cap for `*.spec.*`, `*.test.*`, and `*-tests/**` files is **600 lines**.
-- **Components**: A component file contains its primary component and props interface. A sub-component may be co-located in the same file if it owns no hooks, state, effects, or context, and is used only by the parent component in that file — e.g., a context wrapper, structural template, or props alias. A sub-component must be in its own file when any of these are true: it owns hooks, state, effects, or context; it is referenced from multiple parents; or it is substantial enough to warrant its own stories or tests (e.g., list items, row components, panels, form sections). All component props must be defined as an explicitly named interface (e.g., `interface UserListProps`), never inline in the function signature.
+- **Test files**: Keep under ~300 lines (split at ~360). Use `.spec.ts` / `.spec.tsx` extension (not `.test.ts`, which no Vitest project runs; ESLint-enforced). When splitting, organize into a `{module}-tests/` directory with domain-specific files. The ESLint `max-lines` cap for `*.spec.*`, `*.test.*`, and `*-tests/**` files is **600 lines**.
+- **Components**: A component file contains its primary component and props interface. A sub-component may be co-located in the same file if it owns no hooks, state, effects, or context, and is used only by the parent component in that file — e.g., a context wrapper, structural template, or props alias. A sub-component must be in its own file when any of these are true: it owns hooks, state, effects, or context; it is referenced from multiple parents; or it is substantial enough to warrant its own stories or tests (e.g., list items, row components, panels, form sections). All component props must be defined as an explicitly named interface (e.g., `interface UserListProps`), never inline in the function signature (`local/component-props-interface`).
 - **Type files**: Convert large type files into barrel-exported directories with one file per logical domain.
 - Add a barrel `index.ts` when a component or module directory exposes a public API or already
   follows a barrel pattern; do not require one for every directory (e.g. ShadCN-generated
   `src/components/ui/` has no barrel by convention).
-- Use named exports, not default exports (except for Next.js pages, Redux slices, and
-  Storybook story files, where the only allowed default export is the required
-  `export default meta`; stories and components must remain named exports).
+- Use named exports, not default exports (except for Next.js special route files such as
+  pages and layouts, Redux slices, and Storybook story files, where the only allowed default
+  export is the required `export default meta`; stories and components must remain named
+  exports). Enforced by `no-restricted-exports`, with the exceptions scoped in
+  `eslint-rules/conventions.ts`.
 
 ## Code Conventions
 
 - **Favor type inference.** Explicit generic type arguments (for example, `someFn<Foo>(...)`) are a code smell when TypeScript can infer them.
-- **No spurious variables.** Do not assign a value to a variable only to immediately return it on the next line — return the expression directly instead.
+- **No spurious variables** (`local/no-immediate-return`). Do not assign a value to a variable only to immediately return it on the next line — return the expression directly instead. A type-annotated variable (`const x: Foo = …`) is exempt, since the annotation does a type check; the rule auto-fixes unless the fix would drop a comment or put an object literal under excess-property checks.
 - **No IIFEs.** Extract the logic into a named helper function or compute the value with a plain expression instead (enforced by ESLint `no-restricted-syntax`).
 - **No function-style imports.** Use a module-level `import type { … } from "…"` instead of inline `import("…").Type` type annotations (enforced by ESLint `no-restricted-syntax` + `@typescript-eslint/consistent-type-imports`, which also rewrites a type-only value import to `import type`). Dynamic `await import("…")` for services that require conditional loading (e.g., Sentry instrumentation) is acceptable.
 - **No unnecessary helpers.** Do not extract logic into a helper function unless it separates significant logic or belongs in a different module. Three similar lines is better than a premature abstraction.
-- **Enums and constant objects** should be kept in alphabetical order to minimize merge conflicts.
-- **Import statements** must be sorted alphabetically within each group. This is enforced by ESLint (`simple-import-sort`); run `pnpm lint --fix` to auto-sort.
+- **Enums and `as const` objects** are kept in alphabetical order to minimize merge conflicts (`local/alphabetical-members`, offered as an editor suggestion). It covers every `as const` object, nested ones included. Enums with implicit or numeric members and objects with a spread or computed key are exempt. Where the order carries meaning (an ordinal scale, a display order read by `Object.values`), disable the rule on that line with a reason.
+- **Import statements** must be sorted alphabetically within each group. This is enforced by ESLint (`simple-import-sort`); run `pnpm lint --fix` to auto-sort. Import each module once (`no-duplicate-imports`); a separate `import type` line is fine.
 - **Value sets: default to a structural string union over an `enum`.** For a fixed set of named values use a string union (`type Status = "active" | "inactive"`), or an `as const` array when you also need the values at runtime for validation/iteration (`const STATUSES = ["active", "inactive"] as const; type Status = (typeof STATUSES)[number]`). Both stay **structural**, so serialized/wire strings (Firebase documents, API payloads, query params) assign without a cast and emit ~no runtime — whereas a string `enum` is **nominal** (it rejects the underlying literal, forcing an `as` cast at every serialization boundary) and a plain `enum` ships a runtime object (`const enum` is unavailable under `isolatedModules`). The deciding axis is the **serialization boundary**: a value that crosses a wire/persistence boundary → structural union / `as const`; internal-only state you iterate as a unit and never serialize raw → an `enum` is fine. Existing enums paired with a `{domain}ToFirebase()` / `firebaseTo{Domain}()` converter that centralizes the boundary (e.g. `InviteMode`, `RankingMode`) are deliberate — don't churn them. Export new value-set types/consts from the module barrel where the directory has one.
 
 ## Naming Conventions
@@ -94,6 +115,7 @@ Public (non-secret) environment config lives in `deployment/{env}.yml` and is va
 - **Pre-launch: database state is ephemeral.** The app has not launched yet. All Firestore data can be cleared and re-seeded as needed. Breaking schema changes do not require migration scripts before launch — simply wipe the database if needed.
 - **Post-launch: no breaking schema changes without a migration.** Once the app has launched, a breaking change is any modification that makes existing documents unreadable or incorrect at runtime: removing or renaming a field the app reads, changing a field's type or enum values, or restructuring a collection path. Such changes must include either a migration script that backfills existing documents or explicit documentation of the upgrade path before the PR may be merged.
 - **Serialization functions are the schema boundary.** All reads and writes to Firestore go through `firebaseTo{Domain}()` / `{domain}ToFirebase()` converters. When the Firestore shape changes, update the relevant converter and add or adjust tests — do not scatter raw field names across the codebase.
+- **Note the index every `orderByChild` query needs.** There is no committed database rules file yet (#433), so each Realtime Database index is a comment above the query that needs it (above the call, inside the outermost function or class member that makes it, or directly above that), in the form `// "<path>": { ".indexOn": ["<key>"] }`, and is added to the rules in the Firebase console by hand. `local/require-rtdb-index-note` requires the comment.
 - **Additive changes are safe; subtractive changes are not** (post-launch). Adding a new optional field to a document is non-breaking. Removing a field, changing its type, or making a previously-optional field required is breaking and requires a migration.
 
 ## User-Facing Text
@@ -105,7 +127,7 @@ Public (non-secret) environment config lives in `deployment/{env}.yml` and is va
   Existing hardcoded strings elsewhere in the codebase are technical debt to be migrated over
   time; this rule does not require unrelated cleanup.
 
-- Copy files export a single `as const` object named `{SCOPE}_COPY` (e.g., `HOME_PAGE_COPY`, `USER_PROFILE_COPY`).
+- Every export of a copy file is an `as const` object named `{SCOPE}_COPY` (e.g., `HOME_PAGE_COPY`, `USER_PROFILE_COPY`; `local/copy-file-exports`). Constants and re-exports that are not copy live elsewhere.
 
 ## Documentation
 
@@ -157,7 +179,7 @@ Public (non-secret) environment config lives in `deployment/{env}.yml` and is va
 
 - Story files are co-located with their component: `ComponentName.stories.tsx`.
 - When adding or modifying a UI component, add or update its Storybook story to cover key visual states.
-- Stories should use mock data fixtures — never import from Firebase or depend on runtime providers (QueryClient, Redux store, Next.js router).
+- Stories should use mock data fixtures — never import from Firebase or depend on runtime providers (QueryClient, Redux store, Next.js router). ESLint blocks value imports of those in story files (`no-restricted-imports`); type imports stay allowed.
 - Components that are too hook-dependent to render in isolation should use a presentational split: extract rendering into a `ComponentNameView` that accepts callbacks, and keep the original as a thin wrapper that wires up hooks.
 
 ### Storybook CI
@@ -171,7 +193,7 @@ Public (non-secret) environment config lives in `deployment/{env}.yml` and is va
 
 - Test files are co-located with their component: `ComponentName.spec.tsx`.
 - When adding or modifying a UI component, add or update its test to verify rendering behavior and key prop-driven states.
-- Use `@testing-library/react` with `vitest`. Always call `afterEach(cleanup)`.
+- Use `@testing-library/react` with `vitest`. Always call `afterEach(cleanup)` (`local/require-rtl-cleanup`).
 - Do not use `.toBeInTheDocument()` — use `.toBeDefined()` or check `.textContent` instead (enforced by ESLint `no-restricted-syntax`).
 - Assert against copy constants (e.g., `HOME_PAGE_COPY`) rather than hardcoded strings.
 - Test presentational view components directly; avoid mocking hooks in tests where possible.

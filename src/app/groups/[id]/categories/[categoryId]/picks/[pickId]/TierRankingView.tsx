@@ -1,8 +1,9 @@
 "use client";
 
 import type { Option } from "@/lib/types/option";
+import { RankingTier, TIER_ORDER } from "@/lib/types/ranking";
 
-import { RankingTier, TIER_ORDER, TIER_RANKING_COPY } from "./TierRanking.copy";
+import { TIER_RANKING_COPY } from "./TierRanking.copy";
 
 interface TierRankingViewProps {
   options: Option[];

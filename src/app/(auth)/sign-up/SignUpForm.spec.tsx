@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSession, signUp } from "@/services/auth";
 
 import { SIGN_UP_COPY } from "./copy";
-import SignUpForm from "./SignUpForm";
+import { SignUpForm } from "./SignUpForm";
 
 const mockPush = vi.fn();
 let mockInviteToken: string | null = null;

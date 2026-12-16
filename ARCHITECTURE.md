@@ -57,6 +57,7 @@ project-root/
 ├── next.config.ts
 ├── vitest.config.mts
 ├── eslint.config.js            # Flat config with typescript-eslint + react-hooks + storybook
+├── eslint-rules/               # Local ESLint plugin (`local/*` rules) and convention config
 ├── postcss.config.mjs
 └── .prettierignore
 ```
@@ -187,7 +188,8 @@ Flat config (`eslint.config.js`) with:
 - `typescript-eslint` strict + stylistic type-checked rules for `src/**/*.{ts,tsx}`
 - `react-hooks` plugin (rules-of-hooks + exhaustive-deps as errors)
 - `eslint-plugin-storybook` flat/recommended
-- Relaxed rules for test files (`*.test.ts`) and story files (`*.stories.tsx`)
+- The repo's code conventions (`eslint-rules/conventions.ts`): core-rule restrictions plus the local `local/*` rules, each with a `RuleTester` spec run by `pnpm test` (see `eslint-rules/AGENTS.md`)
+- Relaxed rules for test files (`*.spec.ts`) and story files (`*.stories.tsx`)
 - Ignored: `dist/`, `node_modules/`, `.next/`, `storybook-static/`, `.storybook/`, `src/components/ui/`
 
 ## CI/CD Pipeline

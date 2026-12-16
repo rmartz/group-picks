@@ -36,7 +36,7 @@ Two axes decide how a bump is grouped:
     their minor/patch already move in lockstep inside the catch-alls, so the major
     is the only bump that would fragment the family into standalone PRs.
 - **CI-sensitive tools** — the `ci` group holds eslint (with `@eslint/js`,
-  `typescript-eslint`, and its plugins) and prettier (with `prettier-plugin-*`),
+  `typescript-eslint` and its `@typescript-eslint/*` packages, and the eslint plugins) and prettier (with `prettier-plugin-*`),
   with **no** update-types filter. This is a policy group, not a risk bet:
   pr-policy's `title` check requires a `ci` type for any eslint/prettier version
   change, so one riding in a catch-all would block the whole weekly batch.

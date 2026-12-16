@@ -17,11 +17,13 @@ import { getVerifiedUid } from "@/server/utils/auth";
 
 import { SnapPickDetailView } from "./SnapPickDetailView";
 
+interface SnapPickDetailPageProps {
+  params: Promise<{ id: string; categoryId: string; snapPickId: string }>;
+}
+
 export default async function SnapPickDetailPage({
   params,
-}: {
-  params: Promise<{ id: string; categoryId: string; snapPickId: string }>;
-}) {
+}: SnapPickDetailPageProps) {
   const uid = await getVerifiedUid();
   if (!uid) redirect("/sign-in");
 

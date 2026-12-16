@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import type { Option } from "@/lib/types/option";
+import { RankingTier } from "@/lib/types/ranking";
 
-import { RankingTier } from "./TierRanking.copy";
 import { TierRankingView } from "./TierRankingView";
 
 const mockOptions: Option[] = [

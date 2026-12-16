@@ -1,7 +1,7 @@
 export const CATEGORY_DETAIL_COPY = {
+  closedBadge: "Closed",
   closePickButton: "Close Pick",
   closePickError: "Unable to close this pick.",
-  closedBadge: "Closed",
   createdAtLabel: "Created",
   dueDateLabel: "Due:",
   errors: {

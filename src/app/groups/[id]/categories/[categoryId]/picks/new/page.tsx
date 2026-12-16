@@ -7,11 +7,11 @@ import { getVerifiedUid } from "@/server/utils/auth";
 
 import { NewPickTypeSwitcher } from "./NewPickTypeSwitcher";
 
-export default async function CreatePickPage({
-  params,
-}: {
+interface CreatePickPageProps {
   params: Promise<{ id: string; categoryId: string }>;
-}) {
+}
+
+export default async function CreatePickPage({ params }: CreatePickPageProps) {
   const uid = await getVerifiedUid();
   if (!uid) redirect("/sign-in");
 

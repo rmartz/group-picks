@@ -15,7 +15,7 @@ import { SIGN_UP_COPY } from "./copy";
 
 const INVITE_TOKEN_FORMAT = /^[A-Za-z0-9_-]+$/;
 
-export default function SignUpForm() {
+export function SignUpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");

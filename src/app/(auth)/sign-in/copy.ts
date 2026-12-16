@@ -1,15 +1,7 @@
 export const SIGN_IN_COPY = {
-  title: "Sign in",
+  appleButton: "Continue with Apple",
   emailLabel: "Email",
   emailPlaceholder: "you@example.com",
-  passwordLabel: "Password",
-  submitButton: "Sign in",
-  appleButton: "Continue with Apple",
-  googleButton: "Continue with Google",
-  orDivider: "or",
-  forgotPasswordLink: "Forgot password?",
-  signUpPrompt: "Don't have an account?",
-  signUpLink: "Sign up",
   errors: {
     "auth/account-exists-with-different-credential":
       "You already have an account using a different sign-in method.",
@@ -24,4 +16,12 @@ export const SIGN_IN_COPY = {
     "auth/wrong-password": "Invalid email or password.",
     default: "Something went wrong. Please try again.",
   },
+  forgotPasswordLink: "Forgot password?",
+  googleButton: "Continue with Google",
+  orDivider: "or",
+  passwordLabel: "Password",
+  signUpLink: "Sign up",
+  signUpPrompt: "Don't have an account?",
+  submitButton: "Sign in",
+  title: "Sign in",
 } as const;

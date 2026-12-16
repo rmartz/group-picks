@@ -5,6 +5,8 @@ import storybook from "eslint-plugin-storybook";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+import { conventionConfigs } from "./eslint-rules/conventions.ts";
+
 export default tseslint.config(
   {
     ignores: [
@@ -21,7 +23,7 @@ export default tseslint.config(
   },
   js.configs.recommended,
   {
-    files: ["src/**/*.{ts,tsx}", "*.{ts,tsx}"],
+    files: ["eslint-rules/**/*.ts", "src/**/*.{ts,tsx}", "*.{ts,tsx}"],
     extends: [
       ...tseslint.configs.strictTypeChecked,
       ...tseslint.configs.stylisticTypeChecked,
@@ -56,7 +58,7 @@ export default tseslint.config(
   // them — intentional 1-line relaxation; no files are within that margin).
   // Counts every line (blanks + comments) so the cap can't be padded out.
   {
-    files: ["src/**/*.{ts,tsx}", "*.{ts,tsx}"],
+    files: ["eslint-rules/**/*.ts", "src/**/*.{ts,tsx}", "*.{ts,tsx}"],
     rules: {
       "max-lines": [
         "error",
@@ -88,52 +90,9 @@ export default tseslint.config(
       "simple-import-sort/exports": "error",
     },
   },
-  // Static enforcement of prose code-style conventions (AGENTS.md): type-only
-  // imports go through `import type`; no inline `import("…").Type`; no IIFEs;
-  // async/await over `.then()`; and the Vitest conventions (`it()` not `test()`,
-  // no `.toBeInTheDocument()`). Rules the review process used to enforce by eye.
-  {
-    files: ["src/**/*.{ts,tsx}", "*.{ts,tsx}"],
-    rules: {
-      "@typescript-eslint/consistent-type-imports": [
-        "error",
-        { fixStyle: "separate-type-imports" },
-      ],
-      "@typescript-eslint/no-import-type-side-effects": "error",
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "TSImportType",
-          message:
-            'No inline import("…").Type — use a module-level `import type { … } from "…"`.',
-        },
-        {
-          selector: "CallExpression > FunctionExpression.callee",
-          message:
-            "No IIFEs — extract a named helper or compute the value with a plain expression.",
-        },
-        {
-          selector: "CallExpression > ArrowFunctionExpression.callee",
-          message:
-            "No IIFEs — extract a named helper or compute the value with a plain expression.",
-        },
-        {
-          selector: "CallExpression[callee.property.name='then']",
-          message: "Use async/await, not a .then() chain.",
-        },
-        {
-          selector:
-            "CallExpression[callee.name='test'][callee.type='Identifier']",
-          message: "Use it() from Vitest, not test().",
-        },
-        {
-          selector: "MemberExpression[property.name='toBeInTheDocument']",
-          message:
-            "Don't use .toBeInTheDocument() — use .toBeDefined() or check .textContent.",
-        },
-      ],
-    },
-  },
+  // The repo's code conventions, enforced: core-rule restrictions and this
+  // repo's own `local/*` rules. See eslint-rules/conventions.ts.
+  ...conventionConfigs,
   {
     files: ["**/*.{js,mjs,cjs}"],
     extends: [...tseslint.configs.recommended],

@@ -2,8 +2,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Option } from "@/lib/types/option";
+import { RankingTier } from "@/lib/types/ranking";
 
-import { RankingTier, TIER_RANKING_COPY } from "./TierRanking.copy";
+import { TIER_RANKING_COPY } from "./TierRanking.copy";
 import { TierRankingView } from "./TierRankingView";
 
 afterEach(cleanup);
