@@ -34,9 +34,30 @@ class Store {
   open() { return db.ref("picks").orderByChild("closedAt"); }
 }`,
     // The modular client SDK's bare `orderByChild(…)`.
-    `declare function orderByChild(key: string): unknown;
+    `import { orderByChild } from "firebase/database";
 // "picks": { ".indexOn": ["closedAt"] }
 const c = orderByChild("closedAt");`,
+    // A local helper of the same name is not a database query.
+    "function orderByChild<T>(items: T[], key: keyof T) { return items; } orderByChild([{ n: 1 }], 'n');",
+    // A note at the top of a hook covers its `queryFn` callback.
+    `${db}
+declare function useQuery(o: { queryFn: () => unknown }): unknown;
+export function usePicks() {
+  // "picks": { ".indexOn": ["closedAt"] }
+  return useQuery({ queryFn: () => db.ref("picks").orderByChild("closedAt").get() });
+}`,
+    // A note in the outer function covers a nested const arrow.
+    `${db}
+async function outer() {
+  // "picks": { ".indexOn": ["dueDate"] }
+  const y = 2;
+  const inner = () => db.ref("picks").orderByChild("dueDate");
+  return [y, inner];
+}`,
+    // A note above an object of query functions.
+    `${db}
+// "votes": { ".indexOn": ["votedBy"] }
+export const api = { list: () => db.ref("votes").orderByChild("votedBy").get() };`,
     // Other ordering calls and property names are not queries by child.
     `${db} const q = db.ref("picks").orderByKey();`,
     "const mock = { orderByChild: () => undefined };",
@@ -85,7 +106,7 @@ class Store {
     },
     {
       // The modular client SDK's bare call is checked too.
-      code: `declare function orderByChild(key: string): unknown;
+      code: `import { orderByChild } from "firebase/database";
 const c = orderByChild("closedAt");`,
       errors: [{ messageId: "missing" }],
     },
