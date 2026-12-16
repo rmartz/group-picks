@@ -4,8 +4,7 @@ import { useState } from "react";
 
 import type { Option } from "@/lib/types/option";
 import type { PriorPickBannerData } from "@/lib/types/ranking";
-import { RankingTier } from "@/lib/types/ranking";
-import { TIER_ORDER } from "@/lib/types/ranking";
+import { RankingTier, TIER_ORDER } from "@/lib/types/ranking";
 import { saveRankings } from "@/services/rankings";
 
 import { PriorPickBannerView } from "./PriorPickBannerView";

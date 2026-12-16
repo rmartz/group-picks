@@ -90,6 +90,7 @@ updates:
           - "eslint"
           - "@eslint/js"
           - "typescript-eslint"
+          - "@typescript-eslint/*"
           - "eslint-plugin-react-hooks"
           - "eslint-plugin-simple-import-sort"
           - "prettier"

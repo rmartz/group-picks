@@ -189,7 +189,7 @@ Flat config (`eslint.config.js`) with:
 - `react-hooks` plugin (rules-of-hooks + exhaustive-deps as errors)
 - `eslint-plugin-storybook` flat/recommended
 - The repo's code conventions (`eslint-rules/conventions.ts`): core-rule restrictions plus the local `local/*` rules, each with a `RuleTester` spec run by `pnpm test` (see `eslint-rules/AGENTS.md`)
-- Relaxed rules for test files (`*.test.ts`) and story files (`*.stories.tsx`)
+- Relaxed rules for test files (`*.spec.ts`) and story files (`*.stories.tsx`)
 - Ignored: `dist/`, `node_modules/`, `.next/`, `storybook-static/`, `.storybook/`, `src/components/ui/`
 
 ## CI/CD Pipeline

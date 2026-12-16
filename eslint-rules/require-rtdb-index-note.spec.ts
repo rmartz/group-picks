@@ -22,6 +22,21 @@ async function f(id: string) {
     `${db}
 //   "picks": { ".indexOn": ["closedAt", "dueDate"] }
 const q = db.ref("picks").orderByChild("dueDate");`,
+    // A note in the declared function covers a query in its callback.
+    `${db}
+// "picks": { ".indexOn": ["closedAt"] }
+export const f = (ids: string[]) =>
+  Promise.all(ids.map(async () => db.ref("picks").orderByChild("closedAt").get()));`,
+    // Noted above a class method.
+    `${db}
+class Store {
+  // "picks": { ".indexOn": ["closedAt"] }
+  open() { return db.ref("picks").orderByChild("closedAt"); }
+}`,
+    // The modular client SDK's bare `orderByChild(…)`.
+    `declare function orderByChild(key: string): unknown;
+// "picks": { ".indexOn": ["closedAt"] }
+const c = orderByChild("closedAt");`,
     // Other ordering calls and property names are not queries by child.
     `${db} const q = db.ref("picks").orderByKey();`,
     "const mock = { orderByChild: () => undefined };",
@@ -54,6 +69,25 @@ async function f(id: string) {
 function a() { return db.ref("picks").orderByChild("closedAt"); }
 function b() { return db.ref("picks").orderByChild("closedAt"); }`,
       errors: [{ messageId: "missing", line: 4 }],
+    },
+    {
+      // A note on one method does not cover another method of the class.
+      code: `${db}
+// "a": { ".indexOn": ["groupId"] }
+class Store {
+  a() { return db.ref("a").orderByChild("groupId"); }
+  b() { return db.ref("b").orderByChild("groupId"); }
+}`,
+      errors: [
+        { messageId: "missing", line: 4 },
+        { messageId: "missing", line: 5 },
+      ],
+    },
+    {
+      // The modular client SDK's bare call is checked too.
+      code: `declare function orderByChild(key: string): unknown;
+const c = orderByChild("closedAt");`,
+      errors: [{ messageId: "missing" }],
     },
     {
       // A note below the query does not count.

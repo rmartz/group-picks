@@ -58,7 +58,7 @@ export default tseslint.config(
   // them — intentional 1-line relaxation; no files are within that margin).
   // Counts every line (blanks + comments) so the cap can't be padded out.
   {
-    files: ["src/**/*.{ts,tsx}", "*.{ts,tsx}"],
+    files: ["eslint-rules/**/*.ts", "src/**/*.{ts,tsx}", "*.{ts,tsx}"],
     rules: {
       "max-lines": [
         "error",

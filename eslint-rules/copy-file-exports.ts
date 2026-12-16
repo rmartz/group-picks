@@ -21,7 +21,8 @@ function isAsConstObject(node: TSESTree.Expression | null): boolean {
 /**
  * Copy files (`copy.ts`, `Component.copy.ts`) hold user-facing strings for
  * i18n: each export is a `const {SCOPE}_COPY = { … } as const` object, so
- * every string is found the same way and stays a literal type.
+ * every string is found the same way and stays a literal type. Type exports
+ * are allowed.
  */
 export const copyFileExports = createRule({
   name: "copy-file-exports",
@@ -43,6 +44,8 @@ export const copyFileExports = createRule({
         context.report({ node, messageId: "shape" });
       },
       ExportNamedDeclaration(node) {
+        // `export type HomeCopy = typeof HOME_COPY` emits nothing.
+        if (node.exportKind === "type") return;
         const { declaration } = node;
         const conforms =
           declaration?.type === AST_NODE_TYPES.VariableDeclaration &&

@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
@@ -80,11 +82,23 @@ export const componentPropsInterface = createRule({
       node: TSESTree.FunctionDeclaration | TSESTree.VariableDeclarator,
     ): void {
       const named = namedFunctionOf(node);
-      if (!named || !isPascalCase(named.id.name) || !returnsJsx(named.fn))
-        return;
-      const type = paramAnnotation(named.fn.params[0]);
+      // `export default function ({ … }: { … })`, the usual route-page shape,
+      // has no name of its own: it reads as the component of its file.
+      const anonymousDefault =
+        node.type === AST_NODE_TYPES.FunctionDeclaration &&
+        node.id === null &&
+        node.parent.type === AST_NODE_TYPES.ExportDefaultDeclaration;
+      const fn = named?.fn ?? (anonymousDefault ? node : undefined);
+      // Named after its file: `global-error.tsx` → `GlobalError`.
+      const fileName = path
+        .basename(context.filename)
+        .replace(/\..*$/, "")
+        .replace(/(?:^|-)([a-z0-9])/g, (_, char: string) => char.toUpperCase());
+      const name = named?.id.name ?? (anonymousDefault ? fileName : "");
+      if (fn === undefined || !isPascalCase(name) || !returnsJsx(fn)) return;
+      const type = paramAnnotation(fn.params[0]);
       if (type === undefined) return;
-      const data = { name: named.id.name };
+      const data = { name };
       const unwrapped = unwrapProps(type);
       if (hasInlineLiteral(type))
         context.report({ node: type, messageId: "inline", data });

@@ -4,6 +4,40 @@ import { localPlugin } from "./index.ts";
 
 const LINTED_TS = ["eslint-rules/**/*.ts", "src/**/*.{ts,tsx}", "*.{ts,tsx}"];
 
+// `no-restricted-syntax` selectors for the written conventions. ESLint does not
+// merge this rule's array across config objects (the last match wins), so the
+// story and `.test` blocks below repeat these alongside their own additions.
+const NO_RESTRICTED_SYNTAX = [
+  {
+    selector: "TSImportType",
+    message:
+      'No inline import("…").Type — use a module-level `import type { … } from "…"`.',
+  },
+  {
+    selector: "CallExpression > FunctionExpression.callee",
+    message:
+      "No IIFEs — extract a named helper or compute the value with a plain expression.",
+  },
+  {
+    selector: "CallExpression > ArrowFunctionExpression.callee",
+    message:
+      "No IIFEs — extract a named helper or compute the value with a plain expression.",
+  },
+  {
+    selector: "CallExpression[callee.property.name='then']",
+    message: "Use async/await, not a .then() chain.",
+  },
+  {
+    selector: "CallExpression[callee.name='test'][callee.type='Identifier']",
+    message: "Use it() from Vitest, not test().",
+  },
+  {
+    selector: "MemberExpression[property.name='toBeInTheDocument']",
+    message:
+      "Don't use .toBeInTheDocument() — use .toBeDefined() or check .textContent.",
+  },
+];
+
 /**
  * The config blocks that enforce this repo's code conventions (AGENTS.md):
  * core-rule restrictions first, then this repo's own `local/*` rules. Each
@@ -22,38 +56,8 @@ export const conventionConfigs: TSESLint.FlatConfig.ConfigArray = [
         { fixStyle: "separate-type-imports" },
       ],
       "@typescript-eslint/no-import-type-side-effects": "error",
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "TSImportType",
-          message:
-            'No inline import("…").Type — use a module-level `import type { … } from "…"`.',
-        },
-        {
-          selector: "CallExpression > FunctionExpression.callee",
-          message:
-            "No IIFEs — extract a named helper or compute the value with a plain expression.",
-        },
-        {
-          selector: "CallExpression > ArrowFunctionExpression.callee",
-          message:
-            "No IIFEs — extract a named helper or compute the value with a plain expression.",
-        },
-        {
-          selector: "CallExpression[callee.property.name='then']",
-          message: "Use async/await, not a .then() chain.",
-        },
-        {
-          selector:
-            "CallExpression[callee.name='test'][callee.type='Identifier']",
-          message: "Use it() from Vitest, not test().",
-        },
-        {
-          selector: "MemberExpression[property.name='toBeInTheDocument']",
-          message:
-            "Don't use .toBeInTheDocument() — use .toBeDefined() or check .textContent.",
-        },
-      ],
+      "no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
+      "no-restricted-syntax": ["error", ...NO_RESTRICTED_SYNTAX],
     },
   },
   {
@@ -83,7 +87,7 @@ export const conventionConfigs: TSESLint.FlatConfig.ConfigArray = [
       "src/app/**/{apple-icon,icon,opengraph-image,sitemap,twitter-image}.{ts,tsx}",
       "src/app/{manifest,robots}.ts",
       "src/**/*-slice.ts",
-      "src/**/*.stories.tsx",
+      "src/**/*.stories.{ts,tsx}",
     ],
     rules: {
       "no-restricted-exports": "off",
@@ -92,8 +96,17 @@ export const conventionConfigs: TSESLint.FlatConfig.ConfigArray = [
   {
     // "Stories use mock data fixtures — never import from Firebase or depend
     // on runtime providers." Type imports stay allowed.
-    files: ["src/**/*.stories.tsx"],
+    files: ["src/**/*.stories.{ts,tsx}"],
     rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...NO_RESTRICTED_SYNTAX,
+        {
+          selector: "ExportDefaultDeclaration > :not(Identifier[name='meta'])",
+          message:
+            "A story file's only default export is `export default meta`.",
+        },
+      ],
       "no-restricted-imports": [
         "error",
         {
@@ -127,8 +140,8 @@ export const conventionConfigs: TSESLint.FlatConfig.ConfigArray = [
     },
   },
   {
-    files: ["src/**/*.ts"],
-    ignores: ["src/**/*.spec.ts"],
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.spec.{ts,tsx}"],
     plugins: { local: localPlugin },
     rules: {
       "local/require-rtdb-index-note": "error",
@@ -139,6 +152,22 @@ export const conventionConfigs: TSESLint.FlatConfig.ConfigArray = [
     plugins: { local: localPlugin },
     rules: {
       "local/require-rtl-cleanup": "error",
+    },
+  },
+  {
+    // "Use `.spec.ts` / `.spec.tsx`, not `.test.ts`": every Vitest project
+    // includes only `*.spec.*`, so a `.test` file would silently never run.
+    files: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...NO_RESTRICTED_SYNTAX,
+        {
+          selector: "Program",
+          message:
+            "Name test files `*.spec.ts(x)`, not `*.test.ts(x)`: Vitest only runs `*.spec.*`.",
+        },
+      ],
     },
   },
 ];

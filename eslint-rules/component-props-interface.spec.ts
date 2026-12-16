@@ -20,8 +20,18 @@ ruleTester.run("component-props-interface", componentPropsInterface, {
       filename,
     },
     { code: "function Total({ a }: { a: number }) { return a; }", filename },
+    {
+      code: "interface ReactProps { a: number } export default function ({ a }: ReactProps) { return <p>{a}</p>; }",
+      filename,
+    },
   ],
   invalid: [
+    {
+      // An anonymous default export is named after its file (`react.tsx`).
+      code: "export default function ({ a }: { a: number }) { return <p>{a}</p>; }",
+      filename,
+      errors: [{ messageId: "inline", data: { name: "React" } }],
+    },
     {
       code: "function Row({ a }: { a: number }) { return <p>{a}</p>; }",
       filename,
