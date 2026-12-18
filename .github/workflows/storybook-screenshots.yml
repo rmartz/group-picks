@@ -36,7 +36,7 @@ jobs:
     # fine-grained PAT scoped to this repo with `Pull requests: Read and write`.
     # Until that secret exists the job posts a non-blocking advisory PR comment
     # and skips the capture; it never fails a build. See docs/storybook-ci.md.
-    uses: rmartz/storybook-ci/.github/workflows/storybook-screenshots.yml@eb7654085decdee6ed9555af05dcc2ec7e78e129 # v3.0.3
+    uses: rmartz/storybook-ci/.github/workflows/storybook-screenshots.yml@d7a938e20e64303c8c743972cf919396ef8d363b # v3.2.0
     with:
       node-version: 26.x
     secrets: inherit
