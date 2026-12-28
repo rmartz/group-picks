@@ -40,7 +40,7 @@ jobs:
     # `playwright` import launches from. Tests run on the shared default: `pnpm
     # exec vitest run --project storybook` resolves against our `storybook`
     # vitest project.
-    uses: rmartz/storybook-ci/.github/workflows/storybook-tests.yml@d7a938e20e64303c8c743972cf919396ef8d363b # v3.2.0
+    uses: rmartz/storybook-ci/.github/workflows/storybook-tests.yml@026db508814a541c48314790f1073953952cd30a # v3.2.1
     with:
       build-needs-browser: true
       build-command: pnpm build-storybook && node scripts/check-storybook-render.mjs
